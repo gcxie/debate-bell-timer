@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>雲林好品-思辨與實踐 奧瑞岡辯論比賽計時器</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 32px 36px;
+    }
+
+    .header-banner {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      text-align: center;
+      padding: 18px 24px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(30, 41, 59, 0.2);
+      margin-bottom: 18px;
+    }
+
+    .title-line-1 {
+      font-size: clamp(1.5rem, 3.8vw, 2.35rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1.25;
+    }
+
+    .title-line-2 {
+      font-size: clamp(1.35rem, 3.4vw, 2.1rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      line-height: 1.25;
+      color: #fde047;
+      margin-top: 4px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-badge.running { background: #fef2f2; color: #dc2626; }
+    .status-badge.running .status-dot { background: #dc2626; animation: pulse 1s infinite; }
+
+    .status-badge.warning { background: #fffbeb; color: #d97706; }
+    .status-badge.warning .status-dot { background: #d97706; animation: pulse 0.6s infinite; }
+
+    .status-badge.overtime { background: #dc2626; color: #ffffff; }
+    .status-badge.overtime .status-dot { background: #ffffff; }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.5; }
+    }
+
+    .timer-display-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 4px 0 12px;
+      padding: 8px 28px;
+      border-radius: 20px;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .timer-display {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: clamp(5.5rem, 16vw, 9.8rem);
+      font-weight: 900;
+      color: #dc2626;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 4px 16px rgba(220, 38, 38, 0.15);
+    }
+
+    .timer-display-wrapper.ring-flash {
+      background-color: #fef08a;
+      transform: scale(1.03);
+    }
+
+    .overtime-alert {
+      display: none;
+      width: 100%;
+      max-width: 720px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: clamp(1.25rem, 3.2vw, 1.7rem);
+      font-weight: 900;
+      text-align: center;
+      padding: 14px 20px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      letter-spacing: 0.05em;
+      box-shadow: 0 10px 25px rgba(220, 38, 38, 0.35);
+      animation: alertBounce 0.7s infinite alternate;
+    }
+
+    .overtime-alert.show { display: block; }
+
+    @keyframes alertBounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+
+    .rules-box {
+      width: 100%;
+      max-width: 720px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px 22px;
+      margin-bottom: 24px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: clamp(0.95rem, 2vw, 1.08rem);
+      color: #0f172a;
+      line-height: 1.5;
+    }
+
+    .rule-item + .rule-item { margin-top: 4px; }
+
+    .rule-item.active-stage {
+      background: #fef2f2;
+      color: #991b1b;
+      font-weight: 700;
+      box-shadow: inset 4px 0 0 #dc2626;
+    }
+
+    .rule-item.done-stage { color: #94a3b8; }
+
+    .bell-pills {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .bell-pill {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: "Consolas", monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .bell-pill.rung {
+      background: #eab308;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(234, 179, 8, 0.45);
+      transform: scale(1.06);
+    }
+
+    .controls-grid {
+      width: 100%;
+      max-width: 720px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    .btn {
+      border-radius: 16px;
+      padding: 18px 16px;
+      font-family: inherit;
+      font-size: clamp(1.35rem, 3vw, 1.75rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-start {
+      background: #ffffff;
+      color: #dc2626;
+      border: 3.5px solid #dc2626;
+    }
+    .btn-start:hover { background: #fef2f2; }
+
+    .btn-start.is-running {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .btn-bell {
+      background: #fefce8;
+      color: #a16207;
+      border: 3.5px solid #eab308;
+    }
+    .btn-bell:hover { background: #fef9c3; }
+    .btn-bell.ringing {
+      background: #eab308;
+      color: #ffffff;
+    }
+
+    .btn-reset {
+      background: #ffffff;
+      color: #0284c7;
+      border: 3.5px solid #0284c7;
+    }
+    .btn-reset:hover { background: #f0f9ff; }
+
+    .footer-note {
+      margin-top: 18px;
+      font-size: 0.88rem;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .audio-status {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .audio-status.ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .audio-status.missing {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 20px 16px 24px; }
+      .controls-grid { grid-template-columns: 1fr 1fr; }
+      .btn-start { grid-column: span 2; }
+      .rule-item { flex-direction: column; align-items: flex-start; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 載入同資料夾下的真實按鈴音檔 bell.mp3 -->
+  <audio id="realBellAudio" src="bell.mp3" preload="auto"></audio>
+
+  <main class="container">
+    <header class="header-banner">
+      <div class="title-line-1">雲林好品-思辨與實踐</div>
+      <div class="title-line-2">奧瑞岡辯論比賽</div>
+    </header>
+
+    <div id="statusBadge" class="status-badge">
+      <span class="status-dot"></span>
+      <span id="statusText">準備就緒（奧瑞岡 333 制）</span>
+    </div>
+
+    <div id="timerWrapper" class="timer-display-wrapper">
+      <div id="timerDisplay" class="timer-display">00:00</div>
+    </div>
+
+    <div id="overtimeAlert" class="overtime-alert">
+      時間已到，請台上辯士停止發言。
+    </div>
+
+    <section class="rules-box">
+      <div class="rule-item" id="stage1">
+        <span><strong>02:30</strong>（剩 30 秒提示）：自動響鈴 <strong>1 聲</strong></span>
+        <div class="bell-pills">
+          <span class="bell-pill" data-sec="150">02:30</span>
+        </div>
+      </div>
+
+      <div class="rule-item" id="stage2">
+        <span><strong>02:59 ～ 03:00</strong>（標準時間到）：連續響鈴 <strong>2 聲</strong></span>
+        <div class="bell-pills">
+          <span class="bell-pill" data-sec="179">02:59</span>
+          <span class="bell-pill" data-sec="180">03:00</span>
+        </div>
+      </div>
+
+      <div class="rule-item" id="stage3">
+        <span><strong>03:28 ～ 03:30</strong>（緩衝結束強制下台）：連續響鈴 <strong>3 聲</strong></span>
+        <div class="bell-pills">
+          <span class="bell-pill" data-sec="208">03:28</span>
+          <span class="bell-pill" data-sec="209">03:29</span>
+          <span class="bell-pill" data-sec="210">03:30</span>
+        </div>
+      </div>
+
+      <div class="rule-item" id="stage4">
+        <span><strong>超過 03:30</strong>：畫面跳出大字提示，提醒主席制止發言</span>
+      </div>
+    </section>
+
+    <section class="controls-grid">
+      <button id="startStopBtn" class="btn btn-start" type="button" onclick="toggleTimer()">
+        <span id="startStopIcon">▶</span>
+        <span id="startStopLabel">開始</span>
+      </button>
+
+      <button id="manualBellBtn" class="btn btn-bell" type="button" onclick="ringBell()">
+        <span>🔔</span>
+        <span>響鈴</span>
+      </button>
+
+      <button id="resetBtn" class="btn btn-reset" type="button" onclick="resetTimer()">
+        <span>↺</span>
+        <span>重設</span>
+      </button>
+    </section>
+
+    <div class="footer-note">
+      <div>點擊「響鈴」可測試音量，單次自動收尾在 0.85 秒內，每秒連響絕不重疊。</div>
+      <div id="audioStatus" class="audio-status missing">正在檢查 bell.mp3 音檔...</div>
+    </div>
+  </main>
+
+  <script>
+    var realBellReady = false;
+    var stopCutTimer = null;
+    var audioCtx = null;
+
+    var bellAudioEl = document.getElementById('realBellAudio');
+    var audioStatusEl = document.getElementById('audioStatus');
+
+    // 偵測同資料夾的 bell.mp3 是否載入成功
+    bellAudioEl.addEventListener('canplaythrough', function() {
+      realBellReady = true;
+      audioStatusEl.textContent = '✓ 已成功載入真實鈴聲 (bell.mp3)';
+      audioStatusEl.className = 'audio-status ok';
+    });
+
+    bellAudioEl.addEventListener('error', function() {
+      realBellReady = false;
+      audioStatusEl.textContent = '⚠ 未找到 bell.mp3（請確認音檔與網頁放在同一資料夾），目前使用備用電子鈴聲';
+      audioStatusEl.className = 'audio-status missing';
+    });
+
+    // 備用合成鈴聲（萬一 bell.mp3 遺失時自動頂替）
+    function playFallbackBell() {
+      try {
+        if (!audioCtx) {
+          var AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        var now = audioCtx.currentTime;
+        var duration = 0.85;
+        var partials = [
+          { freq: 1046.50, gain: 0.45, decay: 0.82 },
+          { freq: 2093.00, gain: 0.30, decay: 0.65 },
+          { freq: 3135.96, gain: 0.18, decay: 0.40 }
+        ];
+        for (var i = 0; i < partials.length; i++) {
+          var p = partials[i];
+          var osc = audioCtx.createOscillator();
+          var gainNode = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.freq, now);
+          gainNode.gain.setValueAtTime(0.0001, now);
+          gainNode.gain.linearRampToValueAtTime(p.gain, now + 0.005);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+          osc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+      } catch (e) {}
+    }
+
+    // 核心響鈴函式：優先播放本地 bell.mp3，並在 0.85 秒處自動切斷收尾
+    function ringBell() {
+      triggerVisualFlash();
+
+      if (stopCutTimer) {
+        clearTimeout(stopCutTimer);
+        stopCutTimer = null;
+      }
+
+      if (realBellReady) {
+        try {
+          bellAudioEl.pause();
+          bellAudioEl.currentTime = 0;
+          bellAudioEl.volume = 1.0;
+          var playPromise = bellAudioEl.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(function() {
+              playFallbackBell();
+            });
+          }
+          // 嚴格在 0.85 秒自動停止，確保下一秒連響時清脆不重疊
+          stopCutTimer = setTimeout(function() {
+            bellAudioEl.pause();
+            bellAudioEl.currentTime = 0;
+          }, 850);
+          return;
+        } catch (e) {}
+      }
+
+      playFallbackBell();
+    }
+
+    function triggerVisualFlash() {
+      var wrapper = document.getElementById('timerWrapper');
+      var bellBtn = document.getElementById('manualBellBtn');
+      if (wrapper) wrapper.classList.add('ring-flash');
+      if (bellBtn) bellBtn.classList.add('ringing');
+      setTimeout(function() {
+        if (wrapper) wrapper.classList.remove('ring-flash');
+        if (bellBtn) bellBtn.classList.remove('ringing');
+      }, 220);
+    }
+
+    // 6 個指定自動響鈴秒數點：02:30(150), 02:59(179), 03:00(180), 03:28(208), 03:29(209), 03:30(210)
+    var BELL_SECONDS = { 150: true, 179: true, 180: true, 208: true, 209: true, 210: true };
+    var isRunning = false;
+    var startTime = 0;
+    var elapsedBeforePause = 0;
+    var lastTriggeredSecond = -1;
+    var timerInterval = null;
+
+    function padZero(num) {
+      return num < 10 ? '0' + num : '' + num;
+    }
+
+    function formatTime(totalSeconds) {
+      var mins = Math.floor(totalSeconds / 60);
+      var secs = totalSeconds % 60;
+      return padZero(mins) + ':' + padZero(secs);
+    }
+
+    function updateUI(totalSeconds, exactMs) {
+      var timerDisplay = document.getElementById('timerDisplay');
+      var overtimeAlert = document.getElementById('overtimeAlert');
+      var statusBadge = document.getElementById('statusBadge');
+      var statusText = document.getElementById('statusText');
+
+      timerDisplay.textContent = formatTime(totalSeconds);
+
+      if (isRunning && totalSeconds !== lastTriggeredSecond) {
+        lastTriggeredSecond = totalSeconds;
+        if (BELL_SECONDS[totalSeconds]) {
+          ringBell();
+          var pill = document.querySelector('.bell-pill[data-sec="' + totalSeconds + '"]');
+          if (pill) pill.classList.add('rung');
+        }
+      }
+
+      var stage1 = document.getElementById('stage1');
+      var stage2 = document.getElementById('stage2');
+      var stage3 = document.getElementById('stage3');
+      var stage4 = document.getElementById('stage4');
+
+      [stage1, stage2, stage3, stage4].forEach(function(el) {
+        el.classList.remove('active-stage', 'done-stage');
+      });
+
+      if (totalSeconds >= 150 && totalSeconds < 179) {
+        stage1.classList.add('active-stage');
+      } else if (totalSeconds >= 179 && totalSeconds < 208) {
+        stage1.classList.add('done-stage');
+        stage2.classList.add('active-stage');
+      } else if (totalSeconds >= 208 && totalSeconds <= 210) {
+        stage1.classList.add('done-stage');
+        stage2.classList.add('done-stage');
+        stage3.classList.add('active-stage');
+      } else if (totalSeconds > 210 || (totalSeconds === 210 && exactMs >= 210500)) {
+        stage1.classList.add('done-stage');
+        stage2.classList.add('done-stage');
+        stage3.classList.add('done-stage');
+        stage4.classList.add('active-stage');
+        overtimeAlert.classList.add('show');
+      }
+
+      statusBadge.classList.remove('running', 'warning', 'overtime');
+      if (!isRunning && exactMs === 0) {
+        statusText.textContent = '準備就緒（奧瑞岡 333 制）';
+      } else if (!isRunning) {
+        statusText.textContent = '計時已暫停';
+      } else if (totalSeconds > 210 || (totalSeconds === 210 && exactMs >= 210500)) {
+        statusBadge.classList.add('overtime');
+        statusText.textContent = '已超時！請辯士立即停止發言';
+      } else if (totalSeconds >= 180) {
+        statusBadge.classList.add('warning');
+        statusText.textContent = '緩衝時間（03:00 ～ 03:30）';
+      } else if (totalSeconds >= 150) {
+        statusBadge.classList.add('warning');
+        statusText.textContent = '最後 30 秒倒數提醒';
+      } else {
+        statusBadge.classList.add('running');
+        statusText.textContent = '計時進行中...';
+      }
+    }
+
+    function tick() {
+      if (!isRunning) return;
+      var totalMs = elapsedBeforePause + (Date.now() - startTime);
+      var totalSeconds = Math.floor(totalMs / 1000);
+      updateUI(totalSeconds, totalMs);
+    }
+
+    function toggleTimer() {
+      var startStopBtn = document.getElementById('startStopBtn');
+      var startStopIcon = document.getElementById('startStopIcon');
+      var startStopLabel = document.getElementById('startStopLabel');
+
+      if (!isRunning) {
+        // 透過使用者點擊解鎖平板/瀏覽器音訊權限
+        if (realBellReady) {
+          bellAudioEl.load();
+        }
+        isRunning = true;
+        startTime = Date.now();
+        startStopBtn.classList.add('is-running');
+        startStopIcon.textContent = '⏸';
+        startStopLabel.textContent = '停止';
+        tick();
+        timerInterval = setInterval(tick, 100);
+      } else {
+        isRunning = false;
+        elapsedBeforePause += Date.now() - startTime;
+        clearInterval(timerInterval);
+        startStopBtn.classList.remove('is-running');
+        startStopIcon.textContent = '▶';
+        startStopLabel.textContent = '繼續';
+        updateUI(Math.floor(elapsedBeforePause / 1000), elapsedBeforePause);
+      }
+    }
+
+    function resetTimer() {
+      var startStopBtn = document.getElementById('startStopBtn');
+      var startStopIcon = document.getElementById('startStopIcon');
+      var startStopLabel = document.getElementById('startStopLabel');
+      var overtimeAlert = document.getElementById('overtimeAlert');
+
+      isRunning = false;
+      clearInterval(timerInterval);
+      startTime = 0;
+      elapsedBeforePause = 0;
+      lastTriggeredSecond = -1;
+
+      if (stopCutTimer) {
+        clearTimeout(stopCutTimer);
+        stopCutTimer = null;
+      }
+      if (realBellReady) {
+        bellAudioEl.pause();
+        bellAudioEl.currentTime = 0;
+      }
+
+      startStopBtn.classList.remove('is-running');
+      startStopIcon.textContent = '▶';
+      startStopLabel.textContent = '開始';
+      overtimeAlert.classList.remove('show');
+
+      var pills = document.querySelectorAll('.bell-pill');
+      for (var i = 0; i < pills.length; i++) {
+        pills[i].classList.remove('rung');
+      }
+
+      updateUI(0, 0);
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleTimer();
+      } else if (e.key === 'b' || e.key === 'B') {
+        ringBell();
+      } else if (e.key === 'r' || e.key === 'R') {
+        resetTimer();
+      }
+    });
+  </script>
+</body>
+</html>
